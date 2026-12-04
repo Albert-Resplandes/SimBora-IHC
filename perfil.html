@@ -32,6 +32,12 @@
           <p class="subtitle">Locais salvos</p>
         </div>
       </div>
+      
+      <div id="admin-box" style="display:none; margin-top:16px;">
+        <button class="btn-primary" onclick="window.location.href='admin.html'" style="background:var(--ink);">
+          ⚙️ Gerenciar Localidades (Admin)
+        </button>
+      </div>
 
       <button id="btn-sair" style="width:100%; margin-top:28px; padding:14px; border-radius:var(--radius-md); border:1px solid #FCA5A5; background:#FEF2F2; color:#DC2626; font-weight:600; font-size:14px; cursor:pointer;">
         Sair da Conta
@@ -47,6 +53,21 @@
 
     document.getElementById('perfil-nome').textContent = user.nome;
     document.getElementById('perfil-email').textContent = user.email;
+    const roleMap = {
+      visitante: { texto: 'Visitante', classe: 'role-visitante' },
+      moderador: { texto: 'Moderador', classe: 'role-moderador' },
+      admin: { texto: 'Administrador', classe: 'role-admin' }
+    };
+    const roleInfo = roleMap[user.role] || roleMap.visitante;
+    const badge = document.createElement('span');
+    badge.className = `role-badge ${roleInfo.classe}`;
+    badge.textContent = roleInfo.texto;
+    document.getElementById('perfil-email').after(badge);
+
+    if (user.role === 'admin' || user.role === 'moderador') {
+      document.getElementById('admin-box').style.display = 'block';
+    }
+
     document.getElementById('avatar-inicial').textContent = user.nome.charAt(0).toUpperCase();
 
     async function carregarEstatisticas() {

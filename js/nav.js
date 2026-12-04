@@ -27,5 +27,16 @@ function showToast(texto) {
   toast.className = 'toast-msg';
   toast.textContent = texto;
   frame.appendChild(toast);
-  setTimeout(() => toast.remove(), 2600);
+  setTimeout(() => toast.remove(), 2800);
+}
+
+function renderErroExplicativo(containerId, titulo, detalhe) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = `
+    <div class="error-banner">
+      <strong>⚠️ ${titulo}</strong>
+      <span>${detalhe}</span>
+    </div>
+  `;
 }

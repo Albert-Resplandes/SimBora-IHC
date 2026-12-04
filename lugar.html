@@ -10,9 +10,12 @@
 <body>
   <main class="mobile-frame">
     <div class="screen-scroll" style="padding-top:0;">
-      <div id="hero-img" style="height:220px; margin:0 -20px; background-color:#1E1B4B; background-size:cover; background-position:center; position:relative; padding:20px;">
+      <div id="hero-img" style="height:220px; margin:0 -20px; background-color:#1E1B4B; background-size:cover; background-position:center; position:relative; padding:20px; display:flex; justify-content:space-between; align-items:flex-start;">
         <button class="btn-back" onclick="window.location.href='descobrir.html'">←</button>
+        <button class="fav-btn" id="btn-fav-lugar" title="Favoritar este local">🤍</button>
       </div>
+
+      <div id="erro-lugar-box"></div>
 
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:16px;">
         <div>
@@ -26,15 +29,21 @@
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h2 class="section-title">Vibe do Lugar</h2>
-        <span style="font-size:11px; color:var(--muted);">Pela comunidade</span>
+        <h2 class="section-title">Termômetro do Ambiente</h2>
+        <span style="font-size:11px; color:var(--muted);">Percepção real</span>
       </div>
       <div class="vibe-box" id="vibe-bars"></div>
 
-      <h2 class="section-title">O que mais comentam</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 class="section-title">O que mais comentam</h2>
+        <button id="toggle-tags" style="display:none; background:none; border:none; color:var(--accent); font-size:12px; font-weight:600; cursor:pointer;"></button>
+      </div>
       <div id="tags-resumo" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
 
-      <h2 class="section-title">Dicas de Amigo</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 class="section-title">Dicas de Amigo</h2>
+        <button id="toggle-dicas" style="display:none; background:none; border:none; color:var(--accent); font-size:12px; font-weight:600; cursor:pointer;"></button>
+      </div>
       <div class="tips-grid" id="dicas-container"></div>
 
       <button class="btn-primary" id="btn-ir-avaliar" style="margin-top:20px;">Avaliar este Lugar</button>
@@ -45,17 +54,118 @@
   <script src="js/nav.js"></script>
   <script>
     renderBottomNav('lugares');
+    const user = JSON.parse(localStorage.getItem('simbora_user') || '{"id":1,"role":"visitante"}');
     const params = new URLSearchParams(window.location.search);
-    const localId = params.get('id') || 1;
+    const localId = Number(params.get('id') || 1);
+
+    let todasTags = [];
+    let todasDicas = [];
+    let mostrarTodasTags = false;
+    let mostrarTodasDicas = false;
+    let isFavorito = false;
+
+    async function verificarFavorito() {
+      const { data } = await supabaseClient
+        .from('favoritos')
+        .select('id')
+        .eq('usuario_id', user.id)
+        .eq('local_id', localId)
+        .single();
+      isFavorito = !!data;
+      document.getElementById('btn-fav-lugar').textContent = isFavorito ? '💜' : '🤍';
+    }
+
+    document.getElementById('btn-fav-lugar').addEventListener('click', async () => {
+      if (isFavorito) {
+        await supabaseClient.from('favoritos').delete().eq('usuario_id', user.id).eq('local_id', localId);
+        isFavorito = false;
+        document.getElementById('btn-fav-lugar').textContent = '🤍';
+        showToast('Removido dos seus favoritos.');
+      } else {
+        await supabaseClient.from('favoritos').insert({ usuario_id: user.id, local_id: localId });
+        isFavorito = true;
+        document.getElementById('btn-fav-lugar').textContent = '💜';
+        showToast('Lugar salvo nos favoritos!');
+      }
+    });
+
+    function renderizarTags() {
+      const lista = mostrarTodasTags ? todasTags : todasTags.slice(0, 4);
+      document.getElementById('tags-resumo').innerHTML = lista.map(v => `
+        <span class="chip-soft">✓ ${v.tags_vibe.rotulo} · ${v.quantidade_votos}</span>
+      `).join('');
+
+      const btn = document.getElementById('toggle-tags');
+      if (todasTags.length > 4) {
+        btn.style.display = 'inline';
+        btn.textContent = mostrarTodasTags ? 'Ver menos' : `Ver mais (+${todasTags.length - 4})`;
+      }
+    }
+
+    function renderizarDicas() {
+      const lista = mostrarTodasDicas ? todasDicas : todasDicas.slice(0, 4);
+      const podeModerar = user.role === 'moderador' || user.role === 'admin';
+
+      document.getElementById('dicas-container').innerHTML = lista.map(d => `
+        <div class="${d.tipo_dica === 'alerta' ? 'tip-card-warn' : 'tip-card-pos'}">
+          <div>${d.tipo_dica === 'alerta' ? '⚠️' : '💡'} ${d.conteudo}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button class="like-tip-btn" onclick="curtirDica(${d.id}, ${d.curtidas || 1}, this)">
+              👍 Útil · ${d.curtidas || 1}
+            </button>
+            ${podeModerar ? `<button onclick="removerDicaMod(${d.id})" style="background:none; border:none; color:#B91C1C; font-size:11px; font-weight:700; cursor:pointer;" title="Remover dica">🗑️</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      const btn = document.getElementById('toggle-dicas');
+      if (todasDicas.length > 4) {
+        btn.style.display = 'inline';
+        btn.textContent = mostrarTodasDicas ? 'Ver menos' : `Ver mais (+${todasDicas.length - 4})`;
+      }
+    }
+
+    async function curtirDica(dicaId, curtidasAtuais, btn) {
+      if (btn.dataset.liked) return;
+      const novoTotal = curtidasAtuais + 1;
+      const { error } = await supabaseClient.from('dicas_amigo').update({ curtidas: novoTotal }).eq('id', dicaId);
+      if (error) {
+        showToast('Erro ao registrar curtida. Tente novamente.');
+        return;
+      }
+      btn.dataset.liked = 'true';
+      btn.textContent = `👍 Útil · ${novoTotal}`;
+      showToast('Você concordou com esta dica!');
+    }
+
+    async function removerDicaMod(dicaId) {
+      await supabaseClient.from('dicas_amigo').delete().eq('id', dicaId);
+      todasDicas = todasDicas.filter(d => d.id !== dicaId);
+      renderizarDicas();
+      showToast('Dica removida pela moderação.');
+    }
+
+    document.getElementById('toggle-tags').addEventListener('click', () => {
+      mostrarTodasTags = !mostrarTodasTags;
+      renderizarTags();
+    });
+
+    document.getElementById('toggle-dicas').addEventListener('click', () => {
+      mostrarTodasDicas = !mostrarTodasDicas;
+      renderizarDicas();
+    });
 
     async function carregarDetalhes() {
-      const { data: local } = await supabaseClient
+      const { data: local, error } = await supabaseClient
         .from('locais')
         .select('*, dicas_amigo(*), local_tags_votos(quantidade_votos, tags_vibe(rotulo))')
         .eq('id', localId)
         .single();
 
-      if (!local) return;
+      if (error || !local) {
+        renderErroExplicativo('erro-lugar-box', 'Local não encontrado', 'Não foi possível carregar os dados deste estabelecimento. Volte para a lista e tente novamente.');
+        return;
+      }
 
       document.getElementById('hero-img').style.backgroundImage = `url('${local.imagem_url}')`;
       document.getElementById('local-nome').textContent = local.nome;
@@ -63,30 +173,28 @@
       document.getElementById('local-nota').textContent = `★ ${String(local.nota_media).replace('.', ',')}`;
       document.getElementById('local-total').textContent = `${local.total_avaliacoes} avaliações`;
 
+      // Medidores realistas do ambiente
       const metricas = [
-        { nome: 'Barulho', pct: local.nivel_barulho, label: local.nivel_barulho < 50 ? 'Tranquilo' : 'Agitado' },
-        { nome: 'Movimento', pct: local.nivel_movimento, label: 'Na medida' },
-        { nome: 'Iluminação', pct: local.nivel_iluminacao, label: local.nivel_iluminacao < 50 ? 'Meia-luz' : 'Claro' },
-        { nome: 'Atendimento', pct: local.nivel_atendimento, label: 'Rápido' }
+        { nome: 'Conversa / Som', pct: local.nivel_barulho, label: local.nivel_barulho < 50 ? 'Dá pra conversar' : 'Som bem alto' },
+        { nome: 'Lotação / Fila', pct: local.nivel_movimento, label: local.nivel_movimento < 50 ? 'Mesa fácil' : 'Costuma lotar' },
+        { nome: 'Iluminação', pct: local.nivel_iluminacao, label: local.nivel_iluminacao < 50 ? 'Meia-luz' : 'Bem iluminado' },
+        { nome: 'Custo-Benefício', pct: local.nivel_custo || 75, label: (local.nivel_custo || 75) >= 50 ? 'Preço justo' : 'Ticket alto' }
       ];
 
       document.getElementById('vibe-bars').innerHTML = metricas.map(m => `
         <div class="vibe-row">
-          <span style="width:82px; color:var(--muted); font-weight:600;">${m.nome}</span>
+          <span style="width:94px; color:var(--muted); font-weight:600;">${m.nome}</span>
           <div class="vibe-track"><div class="vibe-fill" style="width:${m.pct}%;"></div></div>
-          <span style="width:65px; text-align:right; color:var(--ink); font-weight:600;">${m.label}</span>
+          <span style="width:92px; text-align:right; color:var(--ink); font-weight:600;">${m.label}</span>
         </div>
       `).join('');
 
-      document.getElementById('tags-resumo').innerHTML = (local.local_tags_votos || []).map(v => `
-        <span class="chip-soft">✓ ${v.tags_vibe.rotulo} · ${v.quantidade_votos}</span>
-      `).join('');
+      todasTags = (local.local_tags_votos || []).sort((a, b) => b.quantidade_votos - a.quantidade_votos);
+      todasDicas = (local.dicas_amigo || []).sort((a, b) => (b.curtidas || 1) - (a.curtidas || 1));
 
-      document.getElementById('dicas-container').innerHTML = (local.dicas_amigo || []).map(d => `
-        <div class="${d.tipo_dica === 'alerta' ? 'tip-card-warn' : 'tip-card-pos'}">
-          ${d.tipo_dica === 'alerta' ? '⚠️' : '💡'} ${d.conteudo}
-        </div>
-      `).join('');
+      renderizarTags();
+      renderizarDicas();
+      verificarFavorito();
 
       document.getElementById('btn-ir-avaliar').onclick = () => {
         window.location.href = `avaliar.html?id=${local.id}&nome=${encodeURIComponent(local.nome)}`;

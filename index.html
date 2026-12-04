@@ -8,38 +8,57 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <main class="mobile-frame" style="padding: 32px 24px; justify-content: space-between;">
+  <main class="mobile-frame" style="padding: 28px 24px; justify-content: space-between; overflow-y:auto;">
     <header style="display:flex; justify-content:space-between; align-items:center;">
       <div class="brand-logo">SimBora!</div>
       <button id="btn-pular" style="background:none; border:none; color:var(--muted); font-size:12px; font-weight:600; cursor:pointer;">Pular →</button>
     </header>
 
-    <section id="slide-content" style="text-align: center;">
+    <section id="slide-content" style="text-align: center; margin: auto 0;">
       <h1 class="title-main" id="slide-title">Seu próximo passeio começa aqui.</h1>
       <p class="subtitle" id="slide-desc">Entre e descubra lugares que são a sua cara.</p>
 
-      <div id="login-box" style="display: none; margin-top: 22px; text-align: left;">
-        <div id="campo-nome-wrap" style="display:none; margin-bottom:10px;">
-          <input type="text" id="nome" placeholder="Seu nome completo"
-                 style="width:100%; padding:13px 14px; border-radius:16px; border:1px solid var(--line); font-size:14px;">
+      <div id="login-box" style="display: none; margin-top: 18px; text-align: left;">
+        <!-- Login / Criação Rápida via Apple e Google -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+          <button type="button" class="btn-social" onclick="loginSocial('Apple')" style="background:#1E1B4B; color:#FFF; border:none;">
+            <span></span> Apple
+          </button>
+          <button type="button" class="btn-social" onclick="loginSocial('Google')" style="background:#FFF; color:#1E1B4B; border:1px solid var(--line);">
+            <span style="color:#EA4335; font-weight:700;">G</span> Google
+          </button>
         </div>
+
+        <p style="text-align:center; font-size:11px; color:var(--muted); margin-bottom:12px;">ou continue com seu e-mail</p>
+
+        <div id="campos-cadastro" style="display:none;">
+          <input type="text" id="nome" placeholder="Seu nome completo"
+                 style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--line); margin-bottom:10px; font-size:13px;">
+          <label style="font-size:11px; font-weight:600; color:var(--muted); display:block; margin-bottom:4px;">Tipo de conta (Nível de Acesso):</label>
+          <select id="role-select" style="width:100%; padding:11px 14px; border-radius:14px; border:1px solid var(--line); margin-bottom:10px; font-size:13px; background:#FFF;">
+            <option value="visitante">Visitante (Avaliar, curtir e favoritar)</option>
+            <option value="moderador">Moderador (Moderar dicas da comunidade)</option>
+            <option value="admin">Administrador (Gestão total de locais)</option>
+          </select>
+        </div>
+
         <input type="email" id="email" placeholder="Seu e-mail" value="professor@simbora.app"
-               style="width:100%; padding:13px 14px; border-radius:16px; border:1px solid var(--line); margin-bottom:10px; font-size:14px;">
+               style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--line); margin-bottom:10px; font-size:13px;">
         <input type="password" id="senha" placeholder="Sua senha" value="123456"
-               style="width:100%; padding:13px 14px; border-radius:16px; border:1px solid var(--line); font-size:14px;">
+               style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--line); font-size:13px;">
 
-        <p id="status-msg" style="font-size: 12px; color: var(--accent); margin-top: 10px; text-align: center; min-height:16px;"></p>
+        <div id="erro-login-box"></div>
 
-        <div style="text-align:center; margin-top:10px;">
+        <div style="text-align:center; margin-top:12px;">
           <button type="button" id="toggle-modo" style="background:none; border:none; color:var(--accent); font-size:12px; font-weight:600; cursor:pointer;">
-            Não tem conta? Cadastre-se agora
+            Não tem conta? Criar conta agora
           </button>
         </div>
       </div>
     </section>
 
-    <footer>
-      <div id="dots" style="display:flex; justify-content:center; gap:6px; margin-bottom:20px;">
+    <footer style="margin-top:16px;">
+      <div id="dots" style="display:flex; justify-content:center; gap:6px; margin-bottom:16px;">
         <span class="dot" style="width:16px; height:6px; border-radius:4px; background:var(--accent);"></span>
         <span class="dot" style="width:6px; height:6px; border-radius:4px; background:var(--line);"></span>
         <span class="dot" style="width:6px; height:6px; border-radius:4px; background:var(--line);"></span>
@@ -50,6 +69,7 @@
   </main>
 
   <script src="js/supabase-config.js"></script>
+  <script src="js/nav.js"></script>
   <script>
     const slides = [
       { title: "Seu próximo passeio começa aqui.", desc: "Entre e descubra lugares que são a sua cara." },
@@ -75,11 +95,41 @@
 
     document.getElementById('toggle-modo').addEventListener('click', () => {
       modoCadastro = !modoCadastro;
-      document.getElementById('campo-nome-wrap').style.display = modoCadastro ? 'block' : 'none';
+      document.getElementById('campos-cadastro').style.display = modoCadastro ? 'block' : 'none';
       document.getElementById('btn-next').textContent = modoCadastro ? 'Criar Conta e Entrar' : 'Entrar no SimBora!';
-      document.getElementById('toggle-modo').textContent = modoCadastro ? 'Já tenho conta? Fazer login' : 'Não tem conta? Cadastre-se agora';
-      document.getElementById('status-msg').textContent = '';
+      document.getElementById('toggle-modo').textContent = modoCadastro ? 'Já tenho conta? Fazer login' : 'Não tem conta? Criar conta agora';
+      document.getElementById('erro-login-box').innerHTML = '';
     });
+
+    // Criação/Autenticação Social com Google ou Apple
+    async function loginSocial(provedor) {
+      const emailSocial = provedor === 'Google' ? 'usuario.google@simbora.app' : 'usuario.apple@simbora.app';
+      const nomeSocial = `Visitante (${provedor})`;
+
+      let { data: existente } = await supabaseClient
+        .from('usuarios')
+        .select('*')
+        .eq('email', emailSocial)
+        .single();
+
+      if (!existente) {
+        const { data: criado, error } = await supabaseClient
+          .from('usuarios')
+          .insert({ nome: nomeSocial, email: emailSocial, senha: 'oauth_verified', role: 'visitante' })
+          .select()
+          .single();
+
+        if (error) {
+          renderErroExplicativo('erro-login-box', `Falha ao conectar com ${provedor}`, 'Não foi possível registrar sua conta social no banco. Verifique sua internet e tente novamente.');
+          return;
+        }
+        existente = criado;
+      }
+
+      localStorage.setItem('simbora_user', JSON.stringify(existente));
+      showToast(`Autenticado via ${provedor}!`);
+      setTimeout(() => { window.location.href = 'pesquisar.html'; }, 600);
+    }
 
     document.getElementById('btn-next').addEventListener('click', async () => {
       if (step < slides.length - 1) {
@@ -97,48 +147,55 @@
       const email = document.getElementById('email').value.trim();
       const senha = document.getElementById('senha').value.trim();
       const nome = document.getElementById('nome').value.trim();
-      const status = document.getElementById('status-msg');
+      const role = document.getElementById('role-select').value;
+      document.getElementById('erro-login-box').innerHTML = '';
 
-      if (!email || !senha || (modoCadastro && !nome)) {
-        status.style.color = '#DC2626';
-        status.textContent = 'Preencha todos os campos para continuar.';
+      if (!email || !email.includes('@')) {
+        renderErroExplicativo('erro-login-box', 'E-mail inválido', 'Digite um endereço de e-mail válido (ex.: nome@dominio.com) para continuar.');
+        return;
+      }
+      if (senha.length < 4) {
+        renderErroExplicativo('erro-login-box', 'Senha muito curta', 'Informe uma senha com pelo menos 4 caracteres.');
         return;
       }
 
-      status.style.color = 'var(--accent)';
-      status.textContent = modoCadastro ? 'Criando sua conta...' : 'Verificando acesso...';
+      const btn = document.getElementById('btn-next');
+      btn.disabled = true;
 
       if (modoCadastro) {
+        if (!nome) {
+          btn.disabled = false;
+          renderErroExplicativo('erro-login-box', 'Nome obrigatório', 'Informe como você gostaria de ser chamado no aplicativo.');
+          return;
+        }
         const { data, error } = await supabaseClient
           .from('usuarios')
-          .insert({ nome, email, senha })
+          .insert({ nome, email, senha, role })
           .select()
           .single();
 
+        btn.disabled = false;
         if (error) {
-          status.style.color = '#DC2626';
-          status.textContent = 'Este e-mail já está cadastrado.';
+          renderErroExplicativo('erro-login-box', 'E-mail já cadastrado', 'Já existe uma conta utilizando este e-mail. Clique em "Fazer login" abaixo ou use outro endereço.');
           return;
         }
         localStorage.setItem('simbora_user', JSON.stringify(data));
         window.location.href = 'pesquisar.html';
       } else {
-        const { data } = await supabaseClient
+        const { data, error } = await supabaseClient
           .from('usuarios')
           .select('*')
           .eq('email', email)
           .eq('senha', senha)
           .single();
 
-        if (data) {
-          localStorage.setItem('simbora_user', JSON.stringify(data));
-          status.style.color = '#28775E';
-          status.textContent = 'Conectado! Redirecionando...';
-          setTimeout(() => { window.location.href = 'pesquisar.html'; }, 500);
-        } else {
-          status.style.color = '#DC2626';
-          status.textContent = 'E-mail ou senha inválidos.';
+        btn.disabled = false;
+        if (error || !data) {
+          renderErroExplicativo('erro-login-box', 'Credenciais incorretas', 'Não encontramos uma conta com esse e-mail e senha. Confira se digitou corretamente ou clique em "Criar conta agora".');
+          return;
         }
+        localStorage.setItem('simbora_user', JSON.stringify(data));
+        window.location.href = 'pesquisar.html';
       }
     });
   </script>
