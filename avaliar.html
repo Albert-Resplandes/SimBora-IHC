@@ -17,7 +17,7 @@
       </div>
 
       <h1 class="title-main" id="titulo-avaliar">Como foi sua experiência?</h1>
-      <p class="subtitle" style="margin-top:4px;">Conte o que faz esse lugar ser único.</p>
+      <p class="subtitle" style="margin-top:4px;">Suas respostas atualizam o termômetro real deste lugar.</p>
 
       <div id="erro-avaliar-box"></div>
 
@@ -30,18 +30,52 @@
         <button class="chip" data-val="Trabalho">Trabalho</button>
       </div>
 
-      <h2 class="section-title">2 · Assine embaixo ou escolha a Vibe</h2>
-      <p class="subtitle" style="margin-bottom:10px;">Selecione todas as sensações que combinam com a sua visita.</p>
+      <h2 class="section-title">2 · Ajuste o Termômetro do Ambiente</h2>
+      <div class="vibe-box" style="display:flex; flex-direction:column; gap:12px; font-size:12px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong style="color:var(--ink);">Conversa vs. Som</strong>
+            <span id="lbl-som" style="color:var(--accent); font-weight:600;">Equilibrado</span>
+          </div>
+          <input type="range" id="range-som" min="0" max="100" value="45" style="width:100%; accent-color:var(--accent);">
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong style="color:var(--ink);">Lotação / Espera</strong>
+            <span id="lbl-lotacao" style="color:var(--accent); font-weight:600;">Moderado</span>
+          </div>
+          <input type="range" id="range-lotacao" min="0" max="100" value="50" style="width:100%; accent-color:var(--accent);">
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong style="color:var(--ink);">Iluminação</strong>
+            <span id="lbl-luz" style="color:var(--accent); font-weight:600;">Aconchegante</span>
+          </div>
+          <input type="range" id="range-luz" min="0" max="100" value="45" style="width:100%; accent-color:var(--accent);">
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong style="color:var(--ink);">Custo-Benefício</strong>
+            <span id="lbl-custo" style="color:var(--accent); font-weight:600;">Preço justo</span>
+          </div>
+          <input type="range" id="range-custo" min="0" max="100" value="75" style="width:100%; accent-color:var(--accent);">
+        </div>
+      </div>
+
+      <h2 class="section-title">3 · O que marcou sua visita?</h2>
       <div id="tags-container" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
 
-      <h2 class="section-title">3 · Deixe uma Dica de Amigo</h2>
+      <h2 class="section-title">4 · Deixe uma Dica de Amigo</h2>
       <div style="display:flex; gap:8px; margin-bottom:10px;" id="tipo-dica-row">
         <button type="button" class="chip active" data-tipo="positiva">💡 Dica Positiva</button>
         <button type="button" class="chip" data-tipo="alerta">⚠️ Alerta / Atenção</button>
       </div>
 
       <div style="background:var(--white); border:1px solid var(--line); border-radius:16px; padding:12px;">
-        <textarea id="dica-texto" maxlength="140" rows="3" placeholder="Ex.: Chegue antes das 20h para pegar uma mesa no quintal..."
+        <textarea id="dica-texto" maxlength="140" rows="3" placeholder="Ex.: Chegue antes das 20h para pegar uma mesa..."
                   style="width:100%; border:none; outline:none; resize:none; font-size:13px; color:var(--ink);"></textarea>
         <div style="text-align:right; font-size:11px; color:var(--muted);" id="char-count">0/140</div>
       </div>
@@ -56,12 +90,30 @@
     renderBottomNav('lugares');
     const params = new URLSearchParams(window.location.search);
     const localId = Number(params.get('id') || 1);
-    const localNome = params.get('nome') || 'Casa Âmbar';
+    const localNome = params.get('nome') || 'Estabelecimento';
     document.getElementById('titulo-avaliar').textContent = `Como foi sua experiência em ${localNome}?`;
 
     let companhiaEscolhida = 'Date';
     let tipoDica = 'positiva';
     const tagsSelecionadas = new Set();
+
+    // Rótulos dinâmicos dos medidores
+    document.getElementById('range-som').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('lbl-som').textContent = v < 40 ? 'Dá pra conversar' : v < 70 ? 'Equilibrado' : 'Som bem alto';
+    });
+    document.getElementById('range-lotacao').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('lbl-lotacao').textContent = v < 40 ? 'Mesa fácil' : v < 70 ? 'Moderado' : 'Costuma lotar';
+    });
+    document.getElementById('range-luz').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('lbl-luz').textContent = v < 40 ? 'Meia-luz' : v < 70 ? 'Aconchegante' : 'Bem iluminado';
+    });
+    document.getElementById('range-custo').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('lbl-custo').textContent = v < 45 ? 'Ticket mais alto' : v < 75 ? 'Preço justo' : 'Excelente custo-benefício';
+    });
 
     document.querySelectorAll('#companhia-avaliar .chip').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -84,7 +136,6 @@
     });
 
     async function carregarTodasTags() {
-      // Busca todas as 12 tags cadastradas + votos existentes deste local
       const [{ data: todasTags }, { data: votosLocal }] = await Promise.all([
         supabaseClient.from('tags_vibe').select('*').order('id'),
         supabaseClient.from('local_tags_votos').select('*').eq('local_id', localId)
@@ -115,24 +166,13 @@
     }
 
     document.getElementById('btn-publicar').addEventListener('click', async () => {
-      const dica = document.getElementById('dica-texto').value.trim();
-      document.getElementById('erro-avaliar-box').innerHTML = '';
-
-      if (tagsSelecionadas.size === 0 && !dica) {
-        renderErroExplicativo(
-          'erro-avaliar-box',
-          'Avaliação incompleta',
-          'Selecione pelo menos uma etiqueta de Vibe no passo 2 ou escreva uma Dica de Amigo no passo 3 antes de publicar.'
-        );
-        return;
-      }
-
       const btn = document.getElementById('btn-publicar');
-      btn.textContent = 'Salvando no banco...';
+      btn.textContent = 'Publicando...';
       btn.disabled = true;
 
       try {
         const user = JSON.parse(localStorage.getItem('simbora_user') || '{"id":1}');
+        const dica = document.getElementById('dica-texto').value.trim();
 
         await supabaseClient.from('avaliacoes').insert({
           local_id: localId,
@@ -144,7 +184,6 @@
           const el = document.querySelector(`[data-tag-id="${tagId}"]`);
           const votoId = el.dataset.votoId;
           const novoTotal = Number(el.dataset.count) + 1;
-
           if (votoId) {
             await supabaseClient.from('local_tags_votos').update({ quantidade_votos: novoTotal }).eq('id', votoId);
           } else {
@@ -161,17 +200,29 @@
           });
         }
 
-        const { data: localAtual } = await supabaseClient.from('locais').select('total_avaliacoes').eq('id', localId).single();
+        // Recalcula a média do Termômetro do Ambiente com base na nova avaliação
+        const { data: localAtual } = await supabaseClient.from('locais').select('*').eq('id', localId).single();
         if (localAtual) {
-          await supabaseClient.from('locais').update({ total_avaliacoes: localAtual.total_avaliacoes + 1 }).eq('id', localId);
+          const novoSom = Math.round((localAtual.nivel_barulho * 0.7) + (Number(document.getElementById('range-som').value) * 0.3));
+          const novaLot = Math.round((localAtual.nivel_movimento * 0.7) + (Number(document.getElementById('range-lotacao').value) * 0.3));
+          const novaLuz = Math.round((localAtual.nivel_iluminacao * 0.7) + (Number(document.getElementById('range-luz').value) * 0.3));
+          const novoCusto = Math.round(((localAtual.nivel_custo || 75) * 0.7) + (Number(document.getElementById('range-custo').value) * 0.3));
+
+          await supabaseClient.from('locais').update({
+            total_avaliacoes: localAtual.total_avaliacoes + 1,
+            nivel_barulho: novoSom,
+            nivel_movimento: novaLot,
+            nivel_iluminacao: novaLuz,
+            nivel_custo: novoCusto
+          }).eq('id', localId);
         }
 
-        showToast('Avaliação publicada com sucesso!');
+        showToast('Avaliação e termômetro atualizados!');
         setTimeout(() => { window.location.href = `lugar.html?id=${localId}`; }, 900);
       } catch (err) {
         btn.disabled = false;
         btn.textContent = 'Publicar Avaliação';
-        renderErroExplicativo('erro-avaliar-box', 'Falha ao salvar avaliação', 'Verifique sua conexão com a internet e clique em Publicar novamente.');
+        renderErroExplicativo('erro-avaliar-box', 'Erro ao publicar avaliação', 'Não foi possível salvar no servidor. Verifique sua conexão e tente novamente.');
       }
     });
 

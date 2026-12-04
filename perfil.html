@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SimBora! — Perfil</title>
+  <title>SimBora! — Perfil e Suporte</title>
   <link rel="stylesheet" href="css/design-system.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -11,14 +11,15 @@
   <main class="mobile-frame">
     <div class="screen-scroll">
       <div class="kicker">Sua conta</div>
-      <h1 class="title-main" style="margin:4px 0 18px 0;">Meu Perfil</h1>
+      <h1 class="title-main" style="margin:4px 0 16px 0;">Meu Perfil</h1>
 
-      <div class="vibe-box" style="text-align:center; padding:24px 16px;">
-        <div style="width:64px; height:64px; border-radius:50%; background:var(--soft-tint); color:var(--accent); font-size:26px; font-weight:700; display:flex; align-items:center; justify-content:center; margin:0 auto 12px auto;" id="avatar-inicial">
-          A
+      <div class="vibe-box" style="text-align:center; padding:22px 16px;">
+        <div style="width:60px; height:60px; border-radius:50%; background:var(--soft-tint); color:var(--accent); font-size:24px; font-weight:700; display:flex; align-items:center; justify-content:center; margin:0 auto 10px auto;" id="avatar-inicial">
+          V
         </div>
-        <h2 style="color:var(--ink); font-size:18px;" id="perfil-nome">Avaliador IHC</h2>
-        <p class="subtitle" id="perfil-email">professor@simbora.app</p>
+        <h2 style="color:var(--ink); font-size:18px;" id="perfil-nome">Visitante</h2>
+        <p class="subtitle" id="perfil-email">visitante@simbora.app</p>
+        <div id="badge-role-wrap"></div>
       </div>
 
       <h2 class="section-title">Suas contribuições</h2>
@@ -32,14 +33,28 @@
           <p class="subtitle">Locais salvos</p>
         </div>
       </div>
-      
+
       <div id="admin-box" style="display:none; margin-top:16px;">
         <button class="btn-primary" onclick="window.location.href='admin.html'" style="background:var(--ink);">
-          ⚙️ Gerenciar Localidades (Admin)
+          ⚙️ Painel de Gestão & Moderação
         </button>
       </div>
+      <!-- Área de Suporte e Contato ao Usuário -->
+      <h2 class="section-title">Central de Ajuda & Suporte</h2>
+      <div class="vibe-box">
+        <p style="font-size:13px; color:var(--ink); font-weight:600;">Encontrou algum problema ou quer sugerir um local?</p>
+        <p class="subtitle" style="margin-top:4px;">Nossa equipe responde dúvidas, solicitações de cadastro de estabelecimentos e suporte técnico.</p>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <a href="mailto:albert.resplandes@estudante.ifto.edu.br?subject=Suporte%20SimBora" style="flex:1; text-align:center; text-decoration:none; background:var(--soft-tint); color:var(--accent); padding:10px; border-radius:12px; font-size:12px; font-weight:700;">
+            ✉️ Enviar E-mail
+          </a>
+          <button type="button" onclick="copiarEmailSuporte()" style="flex:1; background:var(--white); color:var(--ink); border:1px solid var(--line); padding:10px; border-radius:12px; font-size:12px; font-weight:600; cursor:pointer;">
+            📋 Copiar Contato
+          </button>
+        </div>
+      </div>
 
-      <button id="btn-sair" style="width:100%; margin-top:28px; padding:14px; border-radius:var(--radius-md); border:1px solid #FCA5A5; background:#FEF2F2; color:#DC2626; font-weight:600; font-size:14px; cursor:pointer;">
+      <button id="btn-sair" style="width:100%; margin-top:20px; padding:14px; border-radius:var(--radius-md); border:1px solid #FCA5A5; background:#FEF2F2; color:#DC2626; font-weight:600; font-size:14px; cursor:pointer;">
         Sair da Conta
       </button>
     </div>
@@ -49,26 +64,29 @@
   <script src="js/nav.js"></script>
   <script>
     renderBottomNav('perfil');
-    const user = JSON.parse(localStorage.getItem('simbora_user') || '{"id":1,"nome":"Avaliador IHC","email":"professor@simbora.app"}');
+    const EMAIL_SUPORTE = 'albert.resplandes@estudante.ifto.edu.br';
 
+    const user = JSON.parse(localStorage.getItem('simbora_user') || '{"id":1,"nome":"Visitante","email":"professor@simbora.app","role":"visitante"}');
     document.getElementById('perfil-nome').textContent = user.nome;
     document.getElementById('perfil-email').textContent = user.email;
+    document.getElementById('avatar-inicial').textContent = user.nome.charAt(0).toUpperCase();
+
     const roleMap = {
       visitante: { texto: 'Visitante', classe: 'role-visitante' },
       moderador: { texto: 'Moderador', classe: 'role-moderador' },
       admin: { texto: 'Administrador', classe: 'role-admin' }
     };
     const roleInfo = roleMap[user.role] || roleMap.visitante;
-    const badge = document.createElement('span');
-    badge.className = `role-badge ${roleInfo.classe}`;
-    badge.textContent = roleInfo.texto;
-    document.getElementById('perfil-email').after(badge);
+    document.getElementById('badge-role-wrap').innerHTML = `<span class="role-badge ${roleInfo.classe}">${roleInfo.texto}</span>`;
 
     if (user.role === 'admin' || user.role === 'moderador') {
       document.getElementById('admin-box').style.display = 'block';
     }
 
-    document.getElementById('avatar-inicial').textContent = user.nome.charAt(0).toUpperCase();
+    function copiarEmailSuporte() {
+      navigator.clipboard.writeText(EMAIL_SUPORTE);
+      showToast(`E-mail copiado: ${EMAIL_SUPORTE}`);
+    }
 
     async function carregarEstatisticas() {
       const { count: cAval } = await supabaseClient.from('avaliacoes').select('id', { count: 'exact' }).eq('usuario_id', user.id);
@@ -77,7 +95,8 @@
       document.getElementById('stat-favoritos').textContent = cFav ?? 0;
     }
 
-    document.getElementById('btn-sair').addEventListener('click', () => {
+    document.getElementById('btn-sair').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
       localStorage.removeItem('simbora_user');
       window.location.href = 'index.html';
     });

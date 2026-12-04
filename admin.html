@@ -12,50 +12,78 @@
     <div class="screen-scroll">
       <div class="header-bar">
         <button class="btn-back" onclick="window.location.href='perfil.html'">←</button>
-        <span class="kicker">Painel Administrador</span>
+        <span class="kicker" id="badge-painel">Painel Administrador</span>
         <span style="width:36px;"></span>
       </div>
 
-      <h1 class="title-main" style="font-size:22px;">Gestão de Localidades</h1>
-      <p class="subtitle" style="margin-bottom:14px;">Importe locais reais via OpenStreetMap ou cadastre manualmente.</p>
+      <h1 class="title-main" style="font-size:22px;">Gestão & Moderação</h1>
+      <p class="subtitle" style="margin-bottom:14px;">Gerencie estabelecimentos, permissões e dicas da comunidade.</p>
 
-      <!-- Importação automática via API Pública Overpass (OpenStreetMap) -->
-      <div class="vibe-box" style="background:var(--soft-tint); border-color:#D8D2FC; margin-bottom:16px;">
-        <strong style="color:var(--ink); font-size:14px;">🌍 Importar de API Pública (OpenStreetMap)</strong>
-        <p class="subtitle" style="margin:4px 0 10px 0;">Busca restaurantes, bares e cafés reais em Araguaína - TO.</p>
-        <button class="btn-primary" id="btn-importar-osm" style="padding:11px; font-size:13px;">
-          Buscar e Importar Locais Reais
-        </button>
+      <!-- Seção exclusiva de Administrador -->
+      <div id="sec-admin-only">
+        <div class="vibe-box" style="background:var(--soft-tint); border-color:#D8D2FC; margin-bottom:16px;">
+          <strong style="color:var(--ink); font-size:14px;">🌍 Importar de API Pública (OpenStreetMap)</strong>
+          <p class="subtitle" style="margin:4px 0 10px 0;">Busca restaurantes, bares, cafés e parques reais em Araguaína - TO sem duplicar registros.</p>
+          <button class="btn-primary" id="btn-importar-osm" style="padding:11px; font-size:13px;">
+            Buscar e Importar Locais Reais
+          </button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="section-title" id="form-titulo">Cadastrar Novo Local</h2>
+          <button type="button" id="btn-cancelar-edicao" style="display:none; background:none; border:none; color:#DC2626; font-size:12px; font-weight:600; cursor:pointer;">Cancelar edição</button>
+        </div>
+
+        <form id="form-local" class="vibe-box" style="display:flex; flex-direction:column; gap:10px;">
+          <input type="hidden" id="edit-id" value="">
+          <input type="text" id="nome" placeholder="Nome do estabelecimento" required style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <select id="categoria" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px; background:#FFF;">
+              <option value="Bares">Bares</option>
+              <option value="Cafés">Cafés</option>
+              <option value="Restô">Restô</option>
+              <option value="Parques">Parques</option>
+            </select>
+            <select id="faixa_preco" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px; background:#FFF;">
+              <option value="$">$ (Econômico)</option>
+              <option value="$$" selected>$$ (Moderado)</option>
+              <option value="$$$">$$$ (Sofisticado)</option>
+            </select>
+          </div>
+
+          <input type="text" id="bairro" placeholder="Bairro (ex.: Centro, Setor Oeste)" required style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
+          <input type="text" id="vibe" placeholder="Vibe principal (ex.: Meia-luz & Intimista)" required style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
+          <input type="url" id="imagem_url" placeholder="URL da foto (opcional)" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
+
+          <!-- Edição dos 4 Medidores Realistas -->
+          <div style="background:var(--bg); padding:10px; border-radius:12px; font-size:12px;">
+            <strong style="color:var(--ink); display:block; margin-bottom:6px;">Ajuste do Termômetro (0 a 100):</strong>
+            <label>Conversa / Som (<span id="val-barulho">40</span>): <input type="range" id="nivel_barulho" min="0" max="100" value="40" oninput="document.getElementById('val-barulho').textContent=this.value" style="width:100%; accent-color:var(--accent);"></label>
+            <label>Lotação (<span id="val-mov">50</span>): <input type="range" id="nivel_movimento" min="0" max="100" value="50" oninput="document.getElementById('val-mov').textContent=this.value" style="width:100%; accent-color:var(--accent);"></label>
+            <label>Iluminação (<span id="val-luz">45</span>): <input type="range" id="nivel_iluminacao" min="0" max="100" value="45" oninput="document.getElementById('val-luz').textContent=this.value" style="width:100%; accent-color:var(--accent);"></label>
+            <label>Custo-Benefício (<span id="val-custo">75</span>): <input type="range" id="nivel_custo" min="0" max="100" value="75" oninput="document.getElementById('val-custo').textContent=this.value" style="width:100%; accent-color:var(--accent);"></label>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <input type="number" step="any" id="lat" value="-7.1920" placeholder="Latitude" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
+            <input type="number" step="any" id="lng" value="-48.2080" placeholder="Longitude" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
+          </div>
+
+          <button type="submit" class="btn-primary" id="btn-salvar-local" style="padding:12px; font-size:14px;">+ Salvar Localidade</button>
+        </form>
+
+        <h2 class="section-title">Locais Cadastrados (<span id="total-admin">0</span>)</h2>
+        <div id="lista-admin" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+        <!-- Gerenciamento Seguro de Permissões de Usuários -->
+        <h2 class="section-title">Gerenciar Permissões de Usuários (<span id="total-users">0</span>)</h2>
+        <div id="lista-usuarios-admin" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
 
-      <!-- Cadastro Manual de Local -->
-      <h2 class="section-title">Cadastrar Novo Local</h2>
-      <form id="form-local" class="vibe-box" style="display:flex; flex-direction:column; gap:10px;">
-        <input type="text" id="nome" placeholder="Nome do estabelecimento" required style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <select id="categoria" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
-            <option value="Bares">Bares</option>
-            <option value="Cafés">Cafés</option>
-            <option value="Restô">Restô</option>
-            <option value="Parques">Parques</option>
-          </select>
-          <select id="faixa_preco" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
-            <option value="$">$ (Econômico)</option>
-            <option value="$$" selected>$$ (Moderado)</option>
-            <option value="$$$">$$$ (Sofisticado)</option>
-          </select>
-        </div>
-        <input type="text" id="bairro" placeholder="Bairro (ex.: Centro, Setor Oeste)" required style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
-        <input type="text" id="vibe" placeholder="Vibe principal (ex.: Música ao vivo)" required style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <input type="number" step="any" id="lat" value="-7.1920" placeholder="Latitude" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
-          <input type="number" step="any" id="lng" value="-48.2080" placeholder="Longitude" style="padding:11px; border-radius:12px; border:1px solid var(--line); font-size:13px;">
-        </div>
-        <button type="submit" class="btn-primary" style="padding:12px; font-size:14px;">+ Salvar Localidade</button>
-      </form>
-
-      <h2 class="section-title">Locais Cadastrados (<span id="total-admin">0</span>)</h2>
-      <div id="lista-admin" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <!-- Seção de Moderação (Admin e Moderador) -->
+      <h2 class="section-title">Moderação de Dicas Recentes</h2>
+      <div id="lista-dicas-mod" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
   </main>
 
@@ -64,11 +92,15 @@
   <script>
     renderBottomNav('perfil');
 
-    // Proteção de acesso: apenas perfil 'admin'
     const user = JSON.parse(localStorage.getItem('simbora_user') || '{}');
-    if (user.role !== 'admin') {
-      alert('Acesso restrito ao perfil Administrador (admin@simbora.app).');
+    if (user.role !== 'admin' && user.role !== 'moderador') {
+      alert('Acesso restrito a Moderadores e Administradores.');
       window.location.href = 'perfil.html';
+    }
+
+    if (user.role === 'moderador') {
+      document.getElementById('badge-painel').textContent = 'Painel Moderador';
+      document.getElementById('sec-admin-only').style.display = 'none';
     }
 
     const FOTOS_PADRAO = {
@@ -78,13 +110,120 @@
       'Parques': 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?w=800'
     };
 
-    // 1. Importar estabelecimentos reais via Overpass API (OpenStreetMap)
+    let locaisLista = [];
+
+    function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+    }
+
+    function preencherEdicao(id) {
+      const l = locaisLista.find(item => item.id === id);
+      if (!l) return;
+      document.getElementById('edit-id').value = l.id;
+      document.getElementById('form-titulo').textContent = `Editando: ${l.nome}`;
+      document.getElementById('btn-cancelar-edicao').style.display = 'inline';
+      document.getElementById('btn-salvar-local').textContent = 'Salvar Alterações';
+
+      document.getElementById('nome').value = l.nome;
+      document.getElementById('categoria').value = l.categoria;
+      document.getElementById('faixa_preco').value = l.faixa_preco;
+      document.getElementById('bairro').value = l.bairro;
+      document.getElementById('vibe').value = l.vibe_principal;
+      document.getElementById('imagem_url').value = l.imagem_url;
+      document.getElementById('nivel_barulho').value = l.nivel_barulho;
+      document.getElementById('val-barulho').textContent = l.nivel_barulho;
+      document.getElementById('nivel_movimento').value = l.nivel_movimento;
+      document.getElementById('val-mov').textContent = l.nivel_movimento;
+      document.getElementById('nivel_iluminacao').value = l.nivel_iluminacao;
+      document.getElementById('val-luz').textContent = l.nivel_iluminacao;
+      document.getElementById('nivel_custo').value = l.nivel_custo || 75;
+      document.getElementById('val-custo').textContent = l.nivel_custo || 75;
+      document.getElementById('lat').value = l.latitude || -7.1920;
+      document.getElementById('lng').value = l.longitude || -48.2080;
+
+      document.querySelector('.screen-scroll').scrollTo({ top: 140, behavior: 'smooth' });
+    }
+
+    function resetarFormulario() {
+      document.getElementById('form-local').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('form-titulo').textContent = 'Cadastrar Novo Local';
+      document.getElementById('btn-cancelar-edicao').style.display = 'none';
+      document.getElementById('btn-salvar-local').textContent = '+ Salvar Localidade';
+      document.getElementById('val-barulho').textContent = '40';
+      document.getElementById('val-mov').textContent = '50';
+      document.getElementById('val-luz').textContent = '45';
+      document.getElementById('val-custo').textContent = '75';
+    }
+
+    document.getElementById('btn-cancelar-edicao').addEventListener('click', resetarFormulario);
+
+    document.getElementById('form-local').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('edit-id').value;
+      const cat = document.getElementById('categoria').value;
+      const imgInput = document.getElementById('imagem_url').value.trim();
+
+      const payload = {
+        nome: document.getElementById('nome').value.trim(),
+        categoria: cat,
+        bairro: document.getElementById('bairro').value.trim(),
+        faixa_preco: document.getElementById('faixa_preco').value,
+        vibe_principal: document.getElementById('vibe').value.trim(),
+        imagem_url: imgInput || FOTOS_PADRAO[cat],
+        nivel_barulho: Number(document.getElementById('nivel_barulho').value),
+        nivel_movimento: Number(document.getElementById('nivel_movimento').value),
+        nivel_iluminacao: Number(document.getElementById('nivel_iluminacao').value),
+        nivel_custo: Number(document.getElementById('nivel_custo').value),
+        latitude: Number(document.getElementById('lat').value),
+        longitude: Number(document.getElementById('lng').value)
+      };
+
+      if (editId) {
+        await supabaseClient.from('locais').update(payload).eq('id', editId);
+        showToast('Estabelecimento atualizado!');
+      } else {
+        payload.distancia_km = 1.5;
+        payload.nota_media = 4.9;
+        payload.total_avaliacoes = 1;
+        const { data: novo } = await supabaseClient.from('locais').insert(payload).select().single();
+        if (novo) {
+          await supabaseClient.from('local_tags_votos').insert([
+            { local_id: novo.id, tag_id: 1, quantidade_votos: 1 },
+            { local_id: novo.id, tag_id: 7, quantidade_votos: 1 }
+          ]);
+        }
+        showToast('Nova localidade cadastrada!');
+      }
+
+      resetarFormulario();
+      carregarLocaisAdmin();
+    });
+
+    // Importação Inteligente via Overpass API (OpenStreetMap)
     document.getElementById('btn-importar-osm').addEventListener('click', async () => {
       const btn = document.getElementById('btn-importar-osm');
       btn.disabled = true;
-      btn.textContent = 'Consultando OpenStreetMap...';
+      btn.textContent = 'Buscando locais reais em Araguaína...';
 
-      const query = `[out:json][timeout:15];node["amenity"~"restaurant|cafe|bar"](around:4000,-7.1924,-48.2078);out 6;`;
+      const CENTRO_LAT = -7.1924;
+      const CENTRO_LNG = -48.2078;
+      const query = `
+        [out:json][timeout:25];
+        (
+          node["amenity"~"restaurant|cafe|bar|pub|fast_food"](around:6000,${CENTRO_LAT},${CENTRO_LNG});
+          way["amenity"~"restaurant|cafe|bar|pub|fast_food"](around:6000,${CENTRO_LAT},${CENTRO_LNG});
+          way["leisure"="park"](around:6000,${CENTRO_LAT},${CENTRO_LNG});
+        );
+        out center 30;
+      `;
+
       try {
         const res = await fetch('https://overpass-api.de/api/interpreter', {
           method: 'POST',
@@ -93,84 +232,132 @@
         const json = await res.json();
         const elementos = (json.elements || []).filter(el => el.tags && el.tags.name);
 
-        if (elementos.length === 0) {
-          showToast('Nenhum local novo encontrado no raio.');
-        } else {
-          for (const el of elementos) {
-            const cat = el.tags.amenity === 'cafe' ? 'Cafés' : el.tags.amenity === 'bar' ? 'Bares' : 'Restô';
-            const { data: novo } = await supabaseClient.from('locais').insert({
-              nome: el.tags.name,
-              categoria: cat,
-              bairro: el.tags['addr:suburb'] || 'Centro · Araguaína',
-              distancia_km: (Math.random() * 3 + 0.5).toFixed(1),
-              faixa_preco: '$$',
-              nota_media: 4.7,
-              total_avaliacoes: 12,
-              imagem_url: FOTOS_PADRAO[cat],
-              vibe_principal: 'Ambiente local verificado',
-              latitude: el.lat,
-              longitude: el.lon
-            }).select().single();
+        const { data: existentes } = await supabaseClient.from('locais').select('nome');
+        const nomesCadastrados = new Set((existentes || []).map(e => e.nome.toLowerCase().trim()));
 
-            if (novo) {
-              await supabaseClient.from('local_tags_votos').insert([
-                { local_id: novo.id, tag_id: 1, quantidade_votos: 8 },
-                { local_id: novo.id, tag_id: 4, quantidade_votos: 5 }
-              ]);
-            }
+        let importados = 0;
+
+        for (const el of elementos) {
+          const nomeLimpo = el.tags.name.trim();
+          if (nomesCadastrados.has(nomeLimpo.toLowerCase())) continue;
+
+          const lat = el.lat ?? el.center?.lat;
+          const lon = el.lon ?? el.center?.lon;
+          if (!lat || !lon) continue;
+
+          let cat = 'Restô';
+          let vibe = 'Ambiente local verificado';
+          if (el.tags.leisure === 'park') {
+            cat = 'Parques';
+            vibe = 'Ao ar livre & Caminhada';
+          } else if (el.tags.amenity === 'cafe') {
+            cat = 'Cafés';
+            vibe = 'Café & Conversa';
+          } else if (el.tags.amenity === 'bar' || el.tags.amenity === 'pub') {
+            cat = 'Bares';
+            vibe = 'Happy hour & Galera';
           }
-          showToast(`${elementos.length} locais reais importados!`);
+
+          const bairro = el.tags['addr:suburb'] || el.tags['addr:street'] || 'Araguaína, TO';
+          const distKm = calcularDistanciaKm(CENTRO_LAT, CENTRO_LNG, lat, lon);
+
+          const { data: novo } = await supabaseClient.from('locais').insert({
+            nome: nomeLimpo,
+            categoria: cat,
+            bairro: bairro,
+            distancia_km: Number(distKm),
+            faixa_preco: cat === 'Parques' ? '$' : '$$',
+            nota_media: 4.7,
+            total_avaliacoes: 5,
+            imagem_url: FOTOS_PADRAO[cat],
+            vibe_principal: vibe,
+            nivel_barulho: cat === 'Bares' ? 70 : 35,
+            nivel_movimento: 55,
+            nivel_iluminacao: cat === 'Parques' ? 90 : 55,
+            nivel_custo: cat === 'Parques' ? 95 : 75,
+            latitude: lat,
+            longitude: lon
+          }).select().single();
+
+          if (novo) {
+            nomesCadastrados.add(nomeLimpo.toLowerCase());
+            importados++;
+            await supabaseClient.from('local_tags_votos').insert([
+              { local_id: novo.id, tag_id: 1, quantidade_votos: 3 },
+              { local_id: novo.id, tag_id: 7, quantidade_votos: 2 }
+            ]);
+          }
+        }
+
+        if (importados > 0) {
+          showToast(`${importados} novos locais reais importados!`);
           carregarLocaisAdmin();
+        } else {
+          showToast('Todos os locais disponíveis já estão no banco!');
         }
       } catch (err) {
-        showToast('Servidor OSM ocupado, tente novamente.');
+        showToast('Servidor OpenStreetMap ocupado. Aguarde 10s e tente novamente.');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Buscar e Importar Locais Reais';
       }
     });
 
-    // 2. Cadastro Manual
-    document.getElementById('form-local').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const cat = document.getElementById('categoria').value;
-      const { data: novo } = await supabaseClient.from('locais').insert({
-        nome: document.getElementById('nome').value.trim(),
-        categoria: cat,
-        bairro: document.getElementById('bairro').value.trim(),
-        distancia_km: 1.5,
-        faixa_preco: document.getElementById('faixa_preco').value,
-        nota_media: 4.9,
-        total_avaliacoes: 1,
-        imagem_url: FOTOS_PADRAO[cat],
-        vibe_principal: document.getElementById('vibe').value.trim(),
-        latitude: Number(document.getElementById('lat').value),
-        longitude: Number(document.getElementById('lng').value)
-      }).select().single();
-
-      if (novo) {
-        await supabaseClient.from('local_tags_votos').insert([
-          { local_id: novo.id, tag_id: 1, quantidade_votos: 1 },
-          { local_id: novo.id, tag_id: 3, quantidade_votos: 1 }
-        ]);
-      }
-
-      e.target.reset();
-      showToast('Localidade cadastrada com sucesso!');
-      carregarLocaisAdmin();
-    });
-
-    // 3. Listagem e Exclusão
     async function carregarLocaisAdmin() {
       const { data } = await supabaseClient.from('locais').select('*').order('id', { ascending: false });
-      document.getElementById('total-admin').textContent = (data || []).length;
-      document.getElementById('lista-admin').innerHTML = (data || []).map(l => `
-        <div class="vibe-box" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px;">
-          <div>
-            <strong style="color:var(--ink); font-size:13px;">${l.nome}</strong>
-            <p style="font-size:11px; color:var(--muted);">${l.categoria} · ${l.bairro}</p>
+      locaisLista = data || [];
+      document.getElementById('total-admin').textContent = locaisLista.length;
+      document.getElementById('lista-admin').innerHTML = locaisLista.map(l => `
+        <div class="vibe-box" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; gap:8px;">
+          <div style="overflow:hidden;">
+            <strong style="color:var(--ink); font-size:13px; display:block;">${l.nome}</strong>
+            <p style="font-size:11px; color:var(--muted);">${l.categoria} · ${l.bairro} · ${l.faixa_preco}</p>
           </div>
-          <button onclick="excluirLocal(${l.id})" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:8px; padding:6px 10px; font-size:11px; font-weight:700; cursor:pointer;">Excluir</button>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button onclick="preencherEdicao(${l.id})" style="background:var(--soft-tint); color:var(--accent); border:none; border-radius:8px; padding:6px 9px; font-size:11px; font-weight:700; cursor:pointer;">Editar</button>
+            <button onclick="excluirLocal(${l.id})" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:8px; padding:6px 9px; font-size:11px; font-weight:700; cursor:pointer;">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function carregarUsuariosAdmin() {
+      const { data } = await supabaseClient.from('usuarios').select('id, nome, email, role').order('id');
+      const usuarios = data || [];
+      document.getElementById('total-users').textContent = usuarios.length;
+      document.getElementById('lista-usuarios-admin').innerHTML = usuarios.map(u => `
+        <div class="vibe-box" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; gap:8px;">
+          <div style="overflow:hidden;">
+            <strong style="color:var(--ink); font-size:13px; display:block;">${u.nome}</strong>
+            <span style="font-size:11px; color:var(--muted);">${u.email}</span>
+          </div>
+          <select onchange="alterarCargoUsuario(${u.id}, this.value)" ${u.id === user.id ? 'disabled title="Você não pode alterar seu próprio cargo"' : ''} style="padding:6px 8px; border-radius:8px; border:1px solid var(--line); font-size:11px; font-weight:600; background:#FFF; flex-shrink:0;">
+            <option value="visitante" ${u.role === 'visitante' ? 'selected' : ''}>Visitante</option>
+            <option value="moderador" ${u.role === 'moderador' ? 'selected' : ''}>Moderador</option>
+            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+          </select>
+        </div>
+      `).join('');
+    }
+
+    async function alterarCargoUsuario(id, novoRole) {
+      const { error } = await supabaseClient.from('usuarios').update({ role: novoRole }).eq('id', id);
+      if (error) {
+        showToast('Erro ao atualizar permissão do usuário.');
+        return;
+      }
+      showToast(`Permissão atualizada para ${novoRole.toUpperCase()}!`);
+    }
+
+    async function carregarDicasModeracao() {
+      const { data } = await supabaseClient.from('dicas_amigo').select('*, locais(nome)').order('id', { ascending: false }).limit(15);
+      document.getElementById('lista-dicas-mod').innerHTML = (data || []).map(d => `
+        <div class="vibe-box" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; gap:8px;">
+          <div style="overflow:hidden;">
+            <span style="font-size:10px; font-weight:700; color:var(--accent);">${d.locais?.nome || 'Local'}</span>
+            <p style="font-size:12px; color:var(--ink);">${d.conteudo}</p>
+          </div>
+          <button onclick="excluirDica(${d.id})" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:8px; padding:6px 9px; font-size:11px; font-weight:700; cursor:pointer; flex-shrink:0;">Remover</button>
         </div>
       `).join('');
     }
@@ -181,7 +368,17 @@
       carregarLocaisAdmin();
     }
 
-    carregarLocaisAdmin();
+    async function excluirDica(id) {
+      await supabaseClient.from('dicas_amigo').delete().eq('id', id);
+      showToast('Dica removida pela moderação.');
+      carregarDicasModeracao();
+    }
+
+    if (user.role === 'admin') {
+      carregarLocaisAdmin();
+      carregarUsuariosAdmin();
+    }
+    carregarDicasModeracao();
   </script>
 </body>
 </html>
